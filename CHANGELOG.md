@@ -3,6 +3,12 @@
 All notable changes to shadowdesk. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## Unreleased
+
+### Added
+
+- `voice_ref` journal records that link a proposal or approval to a voicegate recording by id and hash; only references and digests are stored (esploro-group/voicegate#37).
+
 ## 0.1.0 (2026-12-21)
 
 The first public version. shadowdesk runs a trading desk for your own account

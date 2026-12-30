@@ -68,9 +68,24 @@ written as integers, NaN and infinity written as `null`.
 
 Record kinds include `session`, `snapshot`, `proposal`, `decision`, `order`,
 `fill`, `mark`, `option_fill`, `option_event`, `reconcile`, `kill_switch`,
-`kill_switch_reset`, `compliance`, `approval`, `knowledge`, `proof` and `note`. Every record has an
-`actor`: `system:shadowdesk`, `agent:<name>`, `human:<name>` or
-`system:<integration>`.
+`kill_switch_reset`, `compliance`, `voice_ref`, `approval`, `knowledge`, `proof` and
+`note`. Every record has an `actor`: `system:shadowdesk`, `agent:<name>`,
+`human:<name>` or `system:<integration>`.
+
+A `voice_ref` record points to a recording held by another system, currently
+voicegate. It carries the system and identifiers, the recording window and
+SHA-256 digests of the audio and transcript; the audio and transcript text stay
+in voicegate and are never copied into the journal:
+
+```json
+{"system": "voicegate", "job_id": "job-123",
+ "audio_sha256": "<64 hex>", "transcript_sha256": "<64 hex>",
+ "window": {"from": 12.3, "to": 18.9}, "about_seq": 12}
+```
+
+`record_id` is optional. `about_seq` must name an earlier journal record. The
+writer rejects a malformed payload, and `verify` checks that every `voice_ref`
+still points to an earlier record.
 
 `shadowdesk verify RUN` recomputes every hash, checks the sequence, and reports
 any knowledge item a decision cites whose content has changed since. Secrets are

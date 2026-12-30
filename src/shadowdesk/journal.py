@@ -32,6 +32,7 @@ import hashlib
 import json
 import math
 import os
+import re
 from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import datetime
@@ -65,10 +66,17 @@ KINDS = frozenset(
         "option_fill",  # fills of the legs of an options structure
         "option_event",  # expiry, exercise, assignment, early assignment
         "compliance",  # an advisory rule check (carveout), never a gate decision
+        "voice_ref",  # a reference to a recording held by another system
     }
 )
 
 FLOAT_DIGITS = 10
+
+_VOICE_REF_REQUIRED = frozenset(
+    {"system", "job_id", "audio_sha256", "transcript_sha256", "window", "about_seq"}
+)
+_VOICE_REF_KEYS = _VOICE_REF_REQUIRED | {"record_id"}
+_HEX64 = re.compile(r"[0-9a-fA-F]{64}\Z")
 
 
 def _normalise(obj: Any) -> Any:
@@ -133,6 +141,49 @@ class JournalError(RuntimeError):
     pass
 
 
+def _is_voice_ref_id(value: Any) -> bool:
+    return (isinstance(value, str) and bool(value)) or (
+        isinstance(value, int) and not isinstance(value, bool)
+    )
+
+
+def _is_finite_number(value: Any) -> bool:
+    return isinstance(value, int | float) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def _validate_voice_ref(data: Any, seq: int) -> None:
+    """Validate a voice_ref payload before it reaches the hash chain."""
+    if not isinstance(data, dict):
+        raise JournalError("voice_ref data must be a JSON object")
+    missing = _VOICE_REF_REQUIRED.difference(data)
+    if missing:
+        raise JournalError(f"voice_ref is missing {', '.join(sorted(missing))}")
+    unknown = set(data).difference(_VOICE_REF_KEYS)
+    if unknown:
+        raise JournalError(f"voice_ref has unknown fields: {', '.join(sorted(unknown))}")
+    if not isinstance(data["system"], str) or not data["system"]:
+        raise JournalError("voice_ref system must be a non-empty string")
+    if not _is_voice_ref_id(data["job_id"]):
+        raise JournalError("voice_ref job_id must be a non-empty string or an integer")
+    if "record_id" in data and not _is_voice_ref_id(data["record_id"]):
+        raise JournalError("voice_ref record_id must be a non-empty string or an integer")
+    for field in ("audio_sha256", "transcript_sha256"):
+        value = data[field]
+        if not isinstance(value, str) or not _HEX64.fullmatch(value):
+            raise JournalError(f"voice_ref {field} must be 64 hex characters")
+    window = data["window"]
+    if not isinstance(window, dict) or set(window) != {"from", "to"}:
+        raise JournalError("voice_ref window must contain exactly from and to")
+    start, end = window["from"], window["to"]
+    if not _is_finite_number(start) or not _is_finite_number(end):
+        raise JournalError("voice_ref window bounds must be finite numbers")
+    if start > end:
+        raise JournalError("voice_ref window from must not be after to")
+    about = data["about_seq"]
+    if isinstance(about, bool) or not isinstance(about, int) or about < 0 or about >= seq:
+        raise JournalError("voice_ref about_seq must refer to an earlier record")
+
+
 class Journal:
     """Append records to a JSONL file, chaining each to the one before."""
 
@@ -171,6 +222,8 @@ class Journal:
             )
         ts_s = ts if isinstance(ts, str) else iso(ts)
         clean = _normalise(redact(data))
+        if kind == "voice_ref":
+            _validate_voice_ref(clean, self._seq)
         h = record_hash(self._seq, ts_s, kind, actor, clean, self._prev)
         rec = JournalRecord(self._seq, ts_s, kind, actor, clean, self._prev, h)
         with self.path.open("a", encoding="utf-8") as f:
@@ -249,6 +302,11 @@ def verify_journal(path: str | Path) -> VerifyResult:
                 return VerifyResult(False, count, prev, f"unknown kind {kind!r}", lineno)
             if record_hash(seq, ts, kind, actor, data, rprev) != rhash:
                 return VerifyResult(False, count, prev, "hash does not match the content", lineno)
+            if kind == "voice_ref":
+                try:
+                    _validate_voice_ref(data, seq)
+                except JournalError as exc:
+                    return VerifyResult(False, count, prev, str(exc), lineno)
             prev = rhash
             count += 1
     return VerifyResult(True, count, prev)
