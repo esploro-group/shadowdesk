@@ -6,7 +6,7 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
-authors = [{ name = "Esploro Group", email = "hello@esploro.group" }]
+authors = [{ name = "Skelf Research Limited", email = "hello@esploro.group" }]
 keywords = ["trading", "paper-trading", "backtest", "risk", "mcp", "claude-code", "codex", "ccxt", "kite-connect", "audit-log"]
 classifiers = [
     "Development Status :: 3 - Alpha",
