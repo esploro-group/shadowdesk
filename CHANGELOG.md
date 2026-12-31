@@ -8,6 +8,11 @@ All notable changes to shadowdesk. The format follows
 ### Added
 
 - `voice_ref` journal records that link a proposal or approval to a voicegate recording by id and hash; only references and digests are stored (esploro-group/voicegate#37).
+- Tests that pin the journal's canonical JSON (floats, key order outside the Basic Multilingual Plane, NaN) and a journal written by v0.1.0 that must keep verifying (#51).
+
+### Changed
+
+- `docs/architecture.md` evaluates RFC 8785 (JCS) against today's canonical form and how regulus, bondfoundry and regulog canonicalise, and recommends keeping today's form; the journal docstring no longer claims it is JCS (#51).
 
 ## 0.1.0 (2026-12-21)
 

@@ -26,9 +26,10 @@ says what was built.
 `shadowdesk setup` installs every project in this table at a pinned version
 and `shadowdesk doctor` checks each one; see [setup.md](setup.md).
 
-The Parquet market-data cache and RFC 8785 canonical JSON mentioned below are
-not built: v0.1 uses its own documented canonical form (see
-[architecture.md](architecture.md)).
+The Parquet market-data cache mentioned below is not built. RFC 8785 canonical
+JSON, also mentioned below, was evaluated and not adopted: v0.1 keeps its own
+documented canonical form, the same writer regulog and carveout use (see
+[Canonical JSON and RFC 8785](architecture.md#canonical-json-and-rfc-8785)).
 
 ---
 
@@ -154,7 +155,7 @@ The upstream projects hash things in four different ways:
 shadowdesk should therefore store two values for every external artefact:
 
 - `upstream_hash`: the upstream project's own hash, exactly as upstream computes it, with an algorithm prefix (`lexcore-sha256:`, `blake3:`, `carveout-decision:` and so on). This lets the upstream tool re-check it.
-- `sha256`: shadowdesk's own sha256 of the exact bytes it stored, or of RFC 8785 canonical JSON for JSON objects. This is what journal entries cite.
+- `sha256`: shadowdesk's own sha256 of the exact bytes it stored, or of shadowdesk's canonical JSON for JSON objects (see [architecture.md](architecture.md#canonical-json-and-rfc-8785)). This is what journal entries cite.
 
 Each knowledge-base reference item also records `source_repo` and `source_commit`. Most of these projects have no tagged releases, so the commit is the only stable version.
 
@@ -780,7 +781,7 @@ These need nothing from upstream.
 2. **carveout `eu-mica-market-abuse` checks in advisory mode.** Call `carveout.check(..., require_approved=False)` in-process, and write the decision record to the journal, cited by `decision_id`. Label the result advisory: all rules are drafts, and the facts are the agent's own assertions. Start with the insider-dealing and false-signal facts the desk can actually state, for example whether the agent had non-public information (normally `false` with a reason) and whether an order would trade against the desk's own resting order.
 3. **sigc for research and sim of cross-sectional ideas.** Use the MCP `run_backtest` and session tools. Write a pivot step from the Parquet cache to sigc's wide panel. Store the `provenance` block with each backtest. Treat Sharpe and turnover as daily-equity scaled until periods per year is configurable. Do not touch `sig_runtime::integrations`.
 4. **autoxgb governed experiments.** Use the governed MCP or the Python API with `cv="purged_kfold"`, `label_horizon` and `embargo`. Write `model` knowledge items from the sidecar sha256, data sha256 and ledger head. Load pickles only after the hash matches.
-5. **Journal format.** Write journal rows so that a regulus-format verifier could check them: `prev|canonical_json` sha256, genesis of 64 zeros. Document the canonical form (RFC 8785) yourself. bondfoundry's verifier is a second reference.
+5. **Journal format.** Write journal rows so that a regulus-format verifier could check them: `prev|canonical_json` sha256, genesis of 64 zeros. Document the canonical form yourself (done in [architecture.md](architecture.md#canonical-json-and-rfc-8785); RFC 8785 was evaluated and not adopted, #51). bondfoundry's verifier is a second reference.
 6. **`docs/controls.md`** mapping controls to governed-by-design chapter ids.
 
 ### v0.2 (live)
@@ -789,7 +790,7 @@ These need nothing from upstream.
 2. **regulog `RegulogToolGuard` on the agent's order tool**, as a second line inside Claude Code. It needs regulog #59 plus the `facts_from` and `on_decision` gaps fixed first.
 3. **Human approvals for actions above the mandate.** shadowdesk signs approvals itself. closegate's tool-call gate is an option only if it gains signed approvals, field-subset binding and a short TTL. Copy its fingerprint-bound, single-use approval design either way.
 4. **Kill switch.** Build it in shadowdesk. Copy the regulus scope order and closegate's persistent `actor suspend`. Do not depend on regulus-server until its kill switch is persistent and audited.
-5. **External chain check.** An optional scheduled `regulus audit verify` over a journal export, once regulus documents its canonical form.
+5. **External chain check.** An optional scheduled `regulus audit verify` over a journal export. regulus now documents its canonical form, but its verifier reads only regulus's own event schema, so this needs an export in that schema or a verifier for the shared `prev|canonical` construction.
 
 ### Later
 
