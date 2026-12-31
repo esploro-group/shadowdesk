@@ -12,14 +12,17 @@ Every line is one record::
 ``hash`` is ``sha256(prev + "|" + canonical_json(event))`` where ``event`` is
 ``{seq, ts, kind, actor, data}`` and ``prev`` is the previous record's hash
 (64 zeros for the first record). This is the chain form regulus and
-bondfoundry use, so their verifiers can check a shadowdesk journal too.
+bondfoundry use, so a verifier written to that construction can check a
+shadowdesk journal too.
 Changing, removing or reordering any line breaks the chain, and
 :func:`verify_journal` reports the first line where it breaks.
 
-The canonical JSON is the RFC 8785 (JCS) form for the values shadowdesk
-writes: object keys sorted, no whitespace, UTF-8 without escaping, floats
-rounded to 10 decimal places with integral floats written as integers,
-NaN and infinity written as null. See docs/architecture.md.
+The canonical JSON is ``json.dumps(sort_keys=True, separators=(",", ":"),
+ensure_ascii=False)``, the writer regulog and carveout use, over normalised
+values: floats rounded to 10 decimal places, integral floats below 1e15
+written as integers, NaN and infinity written as null. Keys sort by code
+point. It is not RFC 8785 (JCS); docs/architecture.md says where the two
+differ and why the form is kept.
 
 The journal never rewrites a line. Payloads are passed through
 :func:`shadowdesk.secrets.redact` before they are written, so secret-named
@@ -107,7 +110,7 @@ def sha256_text(text: str) -> str:
 
 def record_hash(seq: int, ts: str, kind: str, actor: str, data: Any, prev: str) -> str:
     """``sha256(prev + "|" + canonical_json(event))``: the regulus and bondfoundry
-    chain form, so their verifiers can check a shadowdesk journal independently.
+    chain construction, so a journal can be checked without shadowdesk's code.
     ``event`` is the record without ``prev`` and ``hash``."""
     event = {"seq": seq, "ts": ts, "kind": kind, "actor": actor, "data": data}
     return sha256_text(prev + "|" + canonical(event))
