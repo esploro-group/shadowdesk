@@ -15,6 +15,7 @@ refuses to load one with any method that places, changes or cancels orders.
 | Zerodha Kite Connect | `kite` | Bars, quotes, holdings, positions | None (no Indian paper venue) | **Off by default**: needs `kite.acknowledge_terms: true` or `--i-have-checked-kite-terms` | `kite` |
 | Interactive Brokers | `ibkr` | Bars, quotes, positions, account | IB paper accounts (`DU...`) on port 7497 or 4002 | Keep "Read-Only API" on for data | `ibkr` |
 | Alpaca | `alpaca` | Bars, quotes, positions, account | Alpaca paper | Fine for personal use | |
+| [OpenBB](integrations.md#openbb-historical-equity-bars) | `openbb` | Historical equity bars | | Depends on the installed provider | `openbb` |
 
 **ccxt exchanges.** Tested (with ccxt's own exchange classes and fake
 responses, not live calls in CI): binance, coinbase, kraken, okx, bybit. Other

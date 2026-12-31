@@ -1,6 +1,6 @@
 # Integrations
 
-`shadowdesk setup` installs every integration below at a pinned version and
+`shadowdesk setup` installs the bundled integrations at pinned versions and
 writes a desk that uses them (see [setup.md](setup.md)); `shadowdesk doctor`
 shows each one as installed, its version and pin, and whether it works. Each
 is also optional: an extra you can install yourself, off until you configure
@@ -18,10 +18,33 @@ means shadowdesk calls the upstream project's own code when it is installed.
 | [lexcore](https://github.com/esploro-group/lexcore) | Pinned regulation text as knowledge items (id plus SHA-256) | The `lexcore show ID --json` CLI | research | `lexcore` |
 | [regllm](https://github.com/esploro-group/regllm) | The desk's pinned regulation as regllm provision files | `shadowdesk kb export-regllm`, then `regllm build` | research | `regllm` |
 | regulus, bondfoundry | Journal chain format `sha256(prev | canonical_json)` | Shared format, no code dependency | all | none |
+| [OpenBB](https://docs.openbb.co/platform/reference/equity/price/historical/) | Historical equity bars from an installed provider | Real `obb.equity.price.historical` | sim, shadow, paper | `openbb` |
 
 External, not Esploro Group projects: [m9m](m9m.md) (workflows; setup builds
 it at the pinned commit) and [grite](grite.md) (work queue; setup installs the
 release, the integration is planned).
+
+## OpenBB: historical equity bars
+
+Install the runtime with `uv sync --extra openbb`. Install `openbb-equity`
+and a provider that supports `equity.price.historical` in the same environment,
+for example `uv pip install openbb-equity openbb-yfinance`. Keep any credentials
+in OpenBB's own configuration. Check the provider's data terms before using it.
+
+```yaml
+data:
+  source: openbb
+  provider: yfinance
+```
+
+Omit `provider` to use OpenBB's configured provider selection. The provider
+determines available symbols, intervals and history. The desk's `timeframe`
+defaults to daily bars. For other intervals, use a value supported by the provider.
+
+The adapter supplies market data only. A paper desk configures execution
+separately. A sim fetches up to 200 bars per symbol and saves the input as
+`openbb-bars.csv` in the run directory. Use that file as `data.offline_path`
+to rerun the sim with the same bars or run without OpenBB.
 
 ## regllm: export what the desk cites
 

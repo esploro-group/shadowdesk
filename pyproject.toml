@@ -34,6 +34,7 @@ crypto = ["ccxt>=4.3"]
 kite = ["kiteconnect>=5.0"]
 ibkr = ["ib_async>=1.0"]
 parquet = ["pyarrow>=15"]
+openbb = ["openbb-core>=2"]
 # esploro-group integrations. None of them is on PyPI, so they come from git
 # at pinned commits (the uv sources below; the same commits as
 # src/shadowdesk/stack.py, which `shadowdesk setup` installs from). Every
@@ -57,6 +58,7 @@ ccxt = "shadowdesk.data.crypto:CcxtMarketData"
 kite = "shadowdesk.data.kite:KiteMarketData"
 ibkr = "shadowdesk.data.ibkr:IbkrMarketData"
 alpaca = "shadowdesk.data.alpaca:AlpacaMarketData"
+openbb = "shadowdesk.data.openbb:OpenBBMarketData"
 
 [project.urls]
 Repository = "https://github.com/esploro-group/shadowdesk"

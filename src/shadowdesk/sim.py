@@ -14,8 +14,10 @@ journal, line for line, and the same head hash.
 
 from __future__ import annotations
 
+import csv
 import shutil
 from dataclasses import dataclass
+from os.path import abspath
 from pathlib import Path
 from typing import Any
 
@@ -35,6 +37,7 @@ from shadowdesk.runtime import (
     RETENTION_YEARS,
     build_converter,
     build_events,
+    build_feed,
     build_proofs,
     build_signoff,
     citations,
@@ -83,21 +86,67 @@ def run_sim(
         if cfg.data["source"] in ("csv", "parquet")
         else cfg.data.get("offline_path")
     )
-    if not path:
+    fetch_openbb = not path and cfg.data["source"] == "openbb"
+    if not path and not fetch_openbb:
         raise ValueError(
             "sim runs on local bars: set data.path (csv or parquet), or "
             "data.offline_path on a live-data desk"
         )
-    if run_dir.exists() and any(run_dir.iterdir()):
-        if not replace:
-            raise FileExistsError(f"{run_dir} already has a run; pass --replace or --out")
+    has_run = run_dir.exists() and any(run_dir.iterdir())
+    if has_run and not replace:
+        raise FileExistsError(f"{run_dir} already has a run; pass --replace or --out")
+    bars_path = cfg.resolve(path) if path else None
+    if (
+        has_run
+        and bars_path is not None
+        and (
+            Path(abspath(bars_path)).is_relative_to(Path(abspath(run_dir)))
+            or bars_path.resolve().is_relative_to(run_dir.resolve())
+        )
+    ):
+        raise ValueError(
+            "Cannot replace a run containing its local bar input. "
+            "Use --out to select a different directory."
+        )
+    symbols = sorted(cfg.symbols)
+    if fetch_openbb:
+        adapter = build_feed(cfg)
+        snapshot = {symbol: adapter.get_bars(symbol, cfg.timeframe) for symbol in symbols}
+        missing = [symbol for symbol, bars in snapshot.items() if not bars]
+        if missing:
+            raise ValueError(f"no OpenBB bars for {missing}")
+    if has_run:
         # Journals are never deleted (see RETENTION_YEARS): the old run is moved aside.
         n = 1
         while (archived := run_dir.with_name(f"{run_dir.name}.superseded-{n}")).exists():
             n += 1
         shutil.move(str(run_dir), str(archived))
     run_dir.mkdir(parents=True, exist_ok=True)
-    feed = LocalBars(cfg.resolve(path))
+    if bars_path is not None:
+        feed = LocalBars(bars_path)
+    else:
+        snapshot_path = run_dir / "openbb-bars.csv"
+        with snapshot_path.open("w", encoding="utf-8", newline="") as file:
+            writer = csv.DictWriter(
+                file,
+                fieldnames=(
+                    "timestamp",
+                    "symbol",
+                    "open",
+                    "high",
+                    "low",
+                    "close",
+                    "volume",
+                    "source",
+                ),
+            )
+            writer.writeheader()
+            for bars in snapshot.values():
+                for bar in bars:
+                    row = bar.to_dict()
+                    row["timestamp"] = row.pop("ts")
+                    writer.writerow(row)
+        feed = LocalBars(snapshot_path)
     journal = Journal(run_dir / "journal.jsonl")
     agent = agent if agent is not None else build_agent(cfg, decisions=decisions, scorer=scorer)
     conv = build_converter(cfg)
@@ -111,7 +160,6 @@ def run_sim(
         citations=citations(cfg),
         advisor=build_advisor(cfg.raw),
     )
-    symbols = sorted(cfg.symbols)
     missing = [s for s in symbols if s not in feed.bars]
     if missing:
         raise ValueError(f"no bars for {missing} in {feed.path.name}")

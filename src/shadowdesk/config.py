@@ -14,7 +14,7 @@ from shadowdesk.journal import canonical, sha256_text
 from shadowdesk.paper import CostModel
 from shadowdesk.risk import ConfigError, RiskConfig
 
-DATA_SOURCES = ("csv", "parquet", "ccxt", "kite", "ibkr", "alpaca")
+DATA_SOURCES = ("csv", "parquet", "ccxt", "kite", "ibkr", "alpaca", "openbb")
 STRATEGIES = ("momentum", "sigc", "recorded", "options", "none")
 
 
