@@ -71,6 +71,7 @@ Each venue has trading hours (time zone, days, windows) used by the gate's
 Prices stay in each symbol's currency. Reports convert to the desk's base
 currency with a static, dated FX table (`data/fx_static.yaml`, illustrative
 rates). The rates used are recorded on every `mark` and `fill`.
+CSV FX tables (`date,pair,rate`, selected by a `.csv` suffix or `fx.format: csv`) use the same dated lookup rule.
 
 ## Planned
 
