@@ -201,7 +201,7 @@ flowchart LR
 
 Thank you to everyone who has contributed:
 
-<a href="https://github.com/humoge7502" title="humoge7502"><img src="https://github.com/humoge7502.png?size=96" width="48" height="48" alt="humoge7502"></a><a href="https://github.com/JayadityaVetsa" title="JayadityaVetsa"><img src="https://github.com/JayadityaVetsa.png?size=96" width="48" height="48" alt="JayadityaVetsa"></a>
+<a href="https://github.com/humoge7502" title="humoge7502"><img src="https://github.com/humoge7502.png?size=96" width="48" height="48" alt="humoge7502"></a><a href="https://github.com/JayadityaVetsa" title="JayadityaVetsa"><img src="https://github.com/JayadityaVetsa.png?size=96" width="48" height="48" alt="JayadityaVetsa"></a><a href="https://github.com/jxynth" title="jxynth"><img src="https://github.com/jxynth.png?size=96" width="48" height="48" alt="jxynth"></a>
 
 Want to join them? Pick a [good first issue](https://github.com/esploro-group/shadowdesk/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22+no%3Aassignee), comment to claim it, and see [CONTRIBUTING.md](https://github.com/esploro-group/.github/blob/main/CONTRIBUTING.md).
 Your merged work also counts toward **[Esploro talent](https://github.com/esploro-group/talent)**, the hub where organisations find and hire people who have shipped esploro-group projects.
