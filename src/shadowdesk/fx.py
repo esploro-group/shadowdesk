@@ -13,6 +13,8 @@ implementing ``rate(base, quote, at)``.
 
 from __future__ import annotations
 
+import csv
+import math
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Protocol
@@ -58,6 +60,54 @@ class StaticFx:
     def load(cls, path: str | Path) -> StaticFx:
         raw = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
         return cls(raw.get("rates"), raw.get("series"), str(raw.get("source", Path(path).name)))
+
+    @classmethod
+    def load_csv(cls, path: str | Path) -> StaticFx:
+        """Load dated FX rates from a CSV with columns ``date,pair,rate``."""
+        p = Path(path)
+        series: dict[str, dict[str, float]] = {}
+        idx: dict[str, int] | None = None
+        header_len = 0
+        with p.open(encoding="utf-8-sig", newline="") as f:
+            for lineno, row in enumerate(csv.reader(f), start=1):
+                if not row or all(not cell.strip() for cell in row):
+                    continue
+                if idx is None:
+                    cols = [cell.strip().lower() for cell in row]
+                    if len(set(cols)) != len(cols):
+                        raise ValueError(f"{p}:{lineno}: duplicate columns in header: {cols}")
+                    missing = [c for c in ("date", "pair", "rate") if c not in cols]
+                    if missing:
+                        raise ValueError(f"{p}:{lineno}: missing columns {missing}")
+                    idx = {col: pos for pos, col in enumerate(cols)}
+                    header_len = len(cols)
+                    continue
+                if len(row) != header_len:
+                    raise ValueError(f"{p}:{lineno}: expected {header_len} columns, got {len(row)}")
+                raw_date = row[idx["date"]].strip()
+                raw_pair = row[idx["pair"]].strip()
+                raw_rate = row[idx["rate"]].strip()
+                try:
+                    day = date.fromisoformat(raw_date)
+                except ValueError as exc:
+                    raise ValueError(f"{p}:{lineno}: invalid date {raw_date!r}") from exc
+                pair = raw_pair.upper()
+                if not pair or not pair.isalnum():
+                    raise ValueError(f"{p}:{lineno}: invalid currency pair {raw_pair!r}")
+                try:
+                    rate_val = float(raw_rate)
+                except ValueError as exc:
+                    raise ValueError(f"{p}:{lineno}: invalid rate {raw_rate!r}") from exc
+                if not math.isfinite(rate_val) or rate_val <= 0:
+                    raise ValueError(f"{p}:{lineno}: rate must be finite and > 0, got {raw_rate!r}")
+                day_key = day.isoformat()
+                pair_series = series.setdefault(pair, {})
+                if day_key in pair_series:
+                    raise ValueError(f"{p}:{lineno}: duplicate currency pair {pair} on {day_key}")
+                pair_series[day_key] = rate_val
+        if idx is None:
+            raise ValueError(f"{p}:1: empty FX CSV file")
+        return cls(series=series, source=p.name)
 
     def _pair(self, pair: str, at: datetime) -> float | None:
         if pair in self.series:
@@ -130,7 +180,13 @@ class Converter:
 def build_fx(raw: dict[str, Any] | None, resolve: Any) -> FxSource:
     raw = raw or {}
     if raw.get("path"):
-        return StaticFx.load(resolve(raw["path"]))
+        path = Path(resolve(raw["path"]))
+        fmt = str(raw.get("format") or "").strip().lower()
+        if fmt == "csv" or (not fmt and path.suffix.lower() == ".csv"):
+            return StaticFx.load_csv(path)
+        if fmt in ("", "yaml", "yml"):
+            return StaticFx.load(path)
+        raise ValueError(f"unsupported fx format {raw['format']!r}")
     return StaticFx(raw.get("rates"), raw.get("series"))
 
 
